@@ -6,7 +6,7 @@ from app import models
 from app.routers import (
     alerts,
     auth,
-    interventions,
+    classes,
     predictions,
     reports,
     settings,
@@ -33,11 +33,11 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(users.router)
+app.include_router(classes.router)
 app.include_router(students.router)
 app.include_router(uploads.router)
 app.include_router(predictions.router)
 app.include_router(alerts.router)
-app.include_router(interventions.router)
 app.include_router(reports.router)
 app.include_router(settings.router)
 

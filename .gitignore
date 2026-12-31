@@ -1,8 +1,34 @@
+# Virtual environments
+venv/
 .venv/
+
+# Python cache
 __pycache__/
 *.pyc
+*.pyo
+
+# Environment variables
 .env
+.env.*
+!.env.example
+
+# Database files
 beacon.db
+*.db
+*.sqlite
 *.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Uploaded files and backups
 uploads/
+backups/
+
+# VS Code settings
 .vscode/
+
+# Log files
+*.log
+# Temporary demo accounts
+seed_demo_users.py

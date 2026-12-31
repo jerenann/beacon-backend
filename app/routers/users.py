@@ -49,3 +49,30 @@ def list_users(
     current_user: models.User = Depends(require_roles(models.UserRole.ADMIN)),
 ):
     return db.query(models.User).order_by(models.User.id.desc()).all()
+
+@router.patch(
+    "/{user_id}/department",
+    response_model=schemas.UserRead,
+)
+def set_coordinator_department(
+    user_id: int,
+    data: schemas.CoordinatorDepartmentUpdate,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(
+        require_roles(models.UserRole.ADMIN)
+    ),
+):
+    user = db.get(models.User, user_id)
+
+    if user is None:
+        raise HTTPException(404, "User not found")
+
+    if user.role != models.UserRole.COORDINATOR:
+        raise HTTPException(
+            400, "Department scope is set on coordinator accounts only"
+        )
+
+    user.department = data.department.upper()
+    db.commit()
+    db.refresh(user)
+    return user

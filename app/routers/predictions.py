@@ -6,6 +6,7 @@ from app.dependencies import get_db
 from app.routers.auth import get_current_user, require_roles
 from app.services.audit import create_audit_log
 from app.services.ml_client import predict_student
+from app.permissions import visible_students_filter
 
 router = APIRouter(prefix="/predictions", tags=["Predictions"])
 
@@ -52,6 +53,20 @@ def run_predictions(
     created_predictions = []
 
     for student in students:
+        classroom = student.classroom
+
+        if classroom is None or not classroom.is_active:
+            continue
+
+        advisor = classroom.advisor
+
+        if (
+            advisor is None
+            or not advisor.is_active
+            or advisor.role != models.UserRole.FACULTY_ADVISOR
+        ):
+            continue
+
         latest_academic = db.query(models.AcademicRecord).filter(
             models.AcademicRecord.student_db_id == student.id
         ).order_by(models.AcademicRecord.recorded_at.desc()).first()
@@ -118,7 +133,7 @@ def run_predictions(
         ):
             alert = models.Alert(
                 student_db_id=student.id,
-                advisor_id=student.advisor_id,
+                advisor_id=classroom.advisor_id,
                 prediction_id=prediction.id,
                 message=f"{student.full_name} has newly entered the HIGH risk category.",
             )
@@ -138,17 +153,24 @@ def run_predictions(
 
     return created_predictions
 
-
 @router.get("/", response_model=list[schemas.PredictionRead])
 def list_predictions(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
-    query = db.query(models.RiskPrediction)
-
-    if current_user.role == models.UserRole.FACULTY_ADVISOR:
-        query = query.join(models.Student).filter(
-            models.Student.advisor_id == current_user.id
+    query = (
+        db.query(models.RiskPrediction)
+        .join(
+            models.Student,
+            models.RiskPrediction.student_db_id
+            == models.Student.id,
         )
+        .filter(
+            models.Student.is_active.is_(True),
+            visible_students_filter(current_user),
+        )
+    )
 
-    return query.order_by(models.RiskPrediction.predicted_at.desc()).all()
+    return query.order_by(
+        models.RiskPrediction.predicted_at.desc()
+    ).all()

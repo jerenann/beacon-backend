@@ -25,26 +25,38 @@ class UserRead(BaseModel):
     full_name: str
     email: EmailStr
     role: UserRole
+    department: str | None = None
     is_active: bool
     created_at: datetime
 
 
 class StudentCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     student_id: str = Field(min_length=1, max_length=30)
     full_name: str = Field(min_length=2, max_length=150)
-    department: str = Field(min_length=2, max_length=100)
-    program: str | None = None
-    semester: int = Field(ge=1, le=12)
-    admission_year: int | None = Field(default=None, ge=2000, le=2100)
-    advisor_id: int | None = None
+    class_id: int = Field(gt=0)
+    admission_year: int | None = Field(
+        default=None, ge=2000, le=2100
+    )
 
 
-class StudentRead(StudentCreate):
+class StudentRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    student_id: str
+    full_name: str
+    class_id: int | None
+    admission_year: int | None
     is_active: bool
     created_at: datetime
+
+    department: str
+    program: str | None
+    semester: int
+    batch: str | None
+    class_name: str | None
 
 
 class InterventionCreate(BaseModel):
@@ -104,3 +116,33 @@ class PredictionRead(BaseModel):
     risk_category: RiskCategory
     model_version: str
     predicted_at: datetime
+
+class ClassCreate(BaseModel):
+    model_config = ConfigDict(
+        str_strip_whitespace=True,
+        extra="forbid",
+    )
+
+    department: str = Field(min_length=1, max_length=100)
+    program: str = Field(min_length=1, max_length=100)
+    batch: str = Field(min_length=1, max_length=20)
+    semester: int = Field(ge=1, le=12)
+    section: str = Field(min_length=1, max_length=20)
+    advisor_id: int = Field(gt=0)
+
+
+class ClassRead(ClassCreate):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    is_active: bool
+
+
+class ClassAdvisorUpdate(BaseModel):
+    advisor_id: int = Field(gt=0)
+
+
+class CoordinatorDepartmentUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    department: str = Field(min_length=1, max_length=100)
